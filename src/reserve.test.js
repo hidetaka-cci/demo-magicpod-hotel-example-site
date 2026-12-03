@@ -85,6 +85,36 @@ describe('reserve.js', () => {
     expect($('#date').val()).toBeTruthy();
   });
 
+  it('configures datepicker maxDate to 120 days matching the 4-month booking window', async () => {
+    mountHtml(reservePageHtml);
+    setLocation('/en-US/reserve.html', '?plan-id=4');
+    await loadPageScript('reserve.js');
+
+    const options = $('#date').data('datepicker-options');
+    expect(options.maxDate).toBe(120);
+  });
+
+  it('sets custom validity on submit when date exceeds the 4-month booking window', async () => {
+    mountHtml(reservePageHtml);
+    setLocation('/en-US/reserve.html', '?plan-id=4');
+    await loadPageScript('reserve.js');
+
+    try {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 5, 5, 12, 0, 0)); // June 5, 2026
+
+      $('#date').val('11/05/2026'); // 153 days from June 5 — beyond 120-day window
+      const dateInput = $('#date')[0];
+      vi.spyOn(dateInput, 'checkValidity').mockReturnValue(true);
+      vi.spyOn($('#reserve-form')[0], 'checkValidity').mockReturnValue(false);
+      $('#reserve-form').trigger('submit');
+
+      expect(dateInput.validationMessage).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('returns early from total update when date cannot be parsed', async () => {
     mountHtml(reservePageHtml);
     setLocation('/en-US/reserve.html', '?plan-id=4');
