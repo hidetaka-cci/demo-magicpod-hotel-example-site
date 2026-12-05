@@ -171,4 +171,22 @@ describe('validateDateInput', () => {
     expect(validateDateInput(new Date(2026, 6, 1))).toBeUndefined();
     vi.useRealTimers();
   });
+
+  it('accepts 91 days from now (within 120-day window)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 5, 5, 12, 0, 0));
+    // June 5 + 91 = Sep 4, 2026 — previously failed under the old 90-day rule
+    expect(validateDateInput(new Date(2026, 8, 4))).toBeUndefined();
+    vi.useRealTimers();
+  });
+
+  it('rejects 121 days from now (beyond 120-day window)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 5, 5, 12, 0, 0));
+    // June 5 + 121 = Oct 4, 2026 — the correct test date for the "over" E2E scenario
+    expect(validateDateInput(new Date(2026, 9, 4))).toBe(
+      'Please enter a date within 4 months.',
+    );
+    vi.useRealTimers();
+  });
 });

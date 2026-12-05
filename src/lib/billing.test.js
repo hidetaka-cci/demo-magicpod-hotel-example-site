@@ -99,6 +99,40 @@ describe('calcTotalBill', () => {
   });
 });
 
+describe('plan-price scenarios (reproduces MagicPod E2E failures)', () => {
+  // お得な特典付きプラン: roomBill=7000, 1 guest, 1 night
+  it('weekday: 7000-room, 1 guest, 1 night → 7000', () => {
+    const wednesday = new Date(2026, 5, 3);
+    expect(calcTotalBill(7000, wednesday, 1, 1, false, false, false, 0)).toBe(7000);
+  });
+
+  it('saturday: 7000-room, 1 guest, 1 night → 9100 (30% surcharge)', () => {
+    const saturday = new Date(2026, 5, 6);
+    expect(calcTotalBill(7000, saturday, 1, 1, false, false, false, 0)).toBe(9100);
+  });
+
+  // プレミアムプラン: roomBill=10000, 4 guests, 2 nights, breakfast+earlyCheckIn (1000)
+  it('sat+sun start: 10000-room, 4 guests, 2 nights, breakfast+earlyCheckIn → 116000', () => {
+    const saturday = new Date(2026, 5, 6);
+    expect(calcTotalBill(10000, saturday, 2, 4, true, true, false, 1000)).toBe(116000);
+  });
+
+  it('sun+mon start: 10000-room, 4 guests, 2 nights, breakfast+earlyCheckIn → 104000', () => {
+    const sunday = new Date(2026, 5, 7);
+    expect(calcTotalBill(10000, sunday, 2, 4, true, true, false, 1000)).toBe(104000);
+  });
+
+  it('fri+sat start: 10000-room, 4 guests, 2 nights, breakfast+earlyCheckIn → 104000', () => {
+    const friday = new Date(2026, 5, 5);
+    expect(calcTotalBill(10000, friday, 2, 4, true, true, false, 1000)).toBe(104000);
+  });
+
+  it('weekday-only start: 10000-room, 4 guests, 2 nights, breakfast+earlyCheckIn → 92000', () => {
+    const monday = new Date(2026, 5, 1);
+    expect(calcTotalBill(10000, monday, 2, 4, true, true, false, 1000)).toBe(92000);
+  });
+});
+
 describe('property-based', () => {
   it('returns a finite non-negative total for positive inputs', () => {
     fc.assert(
